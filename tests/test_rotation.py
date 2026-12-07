@@ -29,7 +29,14 @@ os.environ.pop("CLAUDE_ACCT_POOL_URL", None)
 # Since 1.0.37 the pool is xtgroup.com.vn only (acct.POOL_ORGS). Most tests below cover the pool of two Teams with a Premium
 # account (1.0.33-1.0.36), which is what putting "xtgroup.vn" back into POOL_ORGS gives: they run in that mode, and the
 # tests of OnlyComVnTests in the default one.
-DEFAULT_POOL, DEFAULT_ALWAYS, DEFAULT_ORGS = acct.POOL_EMAILS, acct.ALWAYS_EMAILS, acct.POOL_ORGS
+FULL_SWAP, FULL_POOL, FULL_ALWAYS = acct.SWAP_EMAILS, acct.POOL_EMAILS, acct.ALWAYS_EMAILS  # as shipped (1.0.43)
+# The rules are tested with the first four accounts of xtgroup.com.vn (xtg4-6, added in 1.0.43, follow the same ones);
+# FullPoolTests covers the list as shipped.
+acct.SWAP_EMAILS = FULL_SWAP[:4]
+acct.STANDARD_EMAILS = acct.FIXED_STANDARD_EMAILS + acct.SWAP_EMAILS
+acct.ALL_EMAILS = (acct.PREMIUM_EMAIL,) + acct.STANDARD_EMAILS
+DEFAULT_POOL = DEFAULT_ALWAYS = acct.SWAP_EMAILS + acct.RESERVE_EMAILS
+DEFAULT_ORGS = acct.POOL_ORGS
 acct.POOL_EMAILS = acct.ALWAYS_EMAILS = acct.ALL_EMAILS
 acct.POOL_ORGS = ("xtgroup.vn", "xtgroup.com.vn")
 # Since 1.0.39 a Standard account is at a threshold at 90 %/95 % (Premium and the reserve stay at 80 %/90 %). The tests of the
@@ -741,6 +748,26 @@ class StandardLimitsTests(unittest.TestCase):
         out = {a["email"]: a for a in acct._account_rows(r, X0)}
         self.assertEqual((out[X0]["limit_5h"], out[X0]["limit_7d"], out[X0]["eligible"], out[X0]["near"]), (90, 95, True, True))
         self.assertEqual((out[R]["limit_5h"], out[R]["limit_7d"], out[R]["eligible"]), (80, 90, False))
+
+
+class FullPoolTests(unittest.TestCase):
+    """The pool as shipped since 1.0.43: seven accounts of xtgroup.com.vn and the Claude Max reserve."""
+
+    def test_seven_accounts_of_xtgroup_com_vn_then_the_reserve(self):
+        names = ["xtg", "xtg1", "xtg2", "xtg3", "xtg4", "xtg5", "xtg6"]
+        self.assertEqual(FULL_POOL, tuple("%s@xtgroup.com.vn" % n for n in names) + (R,))
+        self.assertEqual(FULL_ALWAYS, FULL_POOL)  # all listed and asked for at login
+        self.assertFalse(set(acct.FORMER_POOL_EMAILS) & set(FULL_POOL))
+
+    def test_the_new_accounts_are_chosen_by_the_same_rules_and_only_those_with_a_seat(self):
+        # 7/12: the 4 seats are on xtg3@..xtg6@; xtg@, xtg1@, xtg2@ have none
+        x3, x4, x5, x6 = FULL_SWAP[3:]
+        with patch.object(acct, "SWAP_EMAILS", FULL_SWAP), patch.object(acct, "POOL_EMAILS", FULL_POOL), \
+             patch.object(acct, "STANDARD_DAILY_THRESHOLD", 90), patch.object(acct, "STANDARD_WEEKLY_THRESHOLD", 95):
+            r = rows({x3: (91, 12), x4: (0, 30), x5: (0, 5), x6: (10, 20)}, seated=(x3, x4, x5, x6), seat={R: "Max"})
+            self.assertEqual(acct._choose_active(r, x3), (x5, "best account below the thresholds"))
+            r = rows({e: (95, 50) for e in (x3, x4, x5, x6)}, seated=(x3, x4, x5, x6), seat={R: "Max"})
+            self.assertEqual(acct._choose_active(r, x3)[0], R)  # never an account without a seat, however fresh
 
 
 class OnlyComVnTests(unittest.TestCase):

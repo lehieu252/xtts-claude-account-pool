@@ -1034,11 +1034,12 @@ def save_rotation(cfg):
 # a Standard account with a seat (kept until it reaches them), and Premium again as soon as its window resets.
 PREMIUM_EMAIL = "sales@xtgroup.vn"
 FIXED_STANDARD_EMAILS = ("truongnv@xtgroup.vn", "xtg2@xtgroup.vn")
-SWAP_EMAILS = ("xtg@xtgroup.com.vn", "xtg1@xtgroup.com.vn", "xtg2@xtgroup.com.vn", "xtg3@xtgroup.com.vn")
+SWAP_EMAILS = ("xtg@xtgroup.com.vn", "xtg1@xtgroup.com.vn", "xtg2@xtgroup.com.vn", "xtg3@xtgroup.com.vn",
+               "xtg4@xtgroup.com.vn", "xtg5@xtgroup.com.vn", "xtg6@xtgroup.com.vn")  # xtg4-6 since 1.0.43
 SWAP_ORG = "xtgroup.com.vn"
 SWAP_SEATS = 2  # the Standard seats of xtgroup.com.vn
 STANDARD_EMAILS = FIXED_STANDARD_EMAILS + SWAP_EMAILS  # the order breaks ties
-ALL_EMAILS = (PREMIUM_EMAIL,) + STANDARD_EMAILS  # the seven accounts of the two Teams
+ALL_EMAILS = (PREMIUM_EMAIL,) + STANDARD_EMAILS  # the accounts of the two Teams
 # The Teams the pool works in. Since 23/11 (1.0.37) only xtgroup.com.vn: its four accounts each hold a Standard seat, there is
 # no Premium account, and a machine switches from one Standard account to the next. Every switch between two
 # organizations makes Claude Code rewrite the whole conversation into the prompt cache and drop its earlier thinking
